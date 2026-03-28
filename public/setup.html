@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PO Pipeline - Power Automate Setup Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, #1a1f3a 0%, #0f172a 100%);
+            padding: 2rem 0;
+            border-right: 1px solid #334155;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            left: 0;
+            top: 0;
+        }
+
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .tagline {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .nav-links {
+            list-style: none;
+        }
+
+        .nav-links li {
+            margin: 0;
+        }
+
+        .nav-links a {
+            display: block;
+            padding: 0.75rem 1.5rem;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            font-size: 0.95rem;
+        }
+
+        .nav-links a:hover {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+            border-left-color: #f59e0b;
+            padding-left: 1.75rem;
+        }
+
+        .nav-links a.active {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border-left-color: #f59e0b;
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 3rem;
+        }
+
+        .header {
+            margin-bottom: 3rem;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            color: #f1f5f9;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        /* Sections */
+        .section {
+            margin-bottom: 3rem;
+            scroll-margin-top: 100px;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            color: #f59e0b;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .step {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .step:hover {
+            border-color: #475569;
+            background: #253549;
+        }
+
+        .step h3 {
+            color: #f59e0b;
+            margin-bottom: 0.75rem;
+            font-size: 1.2rem;
+        }
+
+        .step p {
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+
+        .step-content {
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 3px solid #f59e0b;
+            margin-top: 1rem;
+        }
+
+        /* Code blocks */
+        .code-block {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .code-block code {
+            color: #a1e8ff;
+        }
+
+        /* Highlight boxes */
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1.5rem 0;
+        }
+
+        .highlight-box strong {
+            color: #f59e0b;
+        }
+
+        .warning-box {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.05) 100%);
+            border-left: 4px solid #ef4444;
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1.5rem 0;
+        }
+
+        .success-box {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(22, 163, 74, 0.05) 100%);
+            border-left: 4px solid #22c55e;
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1.5rem 0;
+        }
+
+        /* Tips section */
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .tip-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .tip-card h4 {
+            color: #f59e0b;
+            margin-bottom: 0.5rem;
+        }
+
+        .tip-card p {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+        }
+
+        /* Webhook URL display */
+        .webhook-url-box {
+            background: #1e293b;
+            border: 2px solid #f59e0b;
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .webhook-url-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .webhook-url {
+            font-family: 'Monaco', 'Courier New', monospace;
+            color: #f59e0b;
+            font-size: 1.1rem;
+            word-break: break-all;
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+            border: 1px solid #334155;
+        }
+
+        .copy-btn {
+            background: #f59e0b;
+            color: #0f172a;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #d97706;
+            transform: translateY(-2px);
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            margin: 1rem 0;
+        }
+
+        .checklist li {
+            padding: 0.75rem 0;
+            padding-left: 2rem;
+            position: relative;
+            color: #cbd5e1;
+        }
+
+        .checklist li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #f59e0b;
+            font-weight: bold;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid #334155;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 2rem 1.5rem;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .section h2 {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">613 Originals</div>
+                <div class="tagline">PO Pipeline Guide</div>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#overview" class="active">Overview</a></li>
+                <li><a href="#prerequisites">Prerequisites</a></li>
+                <li><a href="#setup">Flow Setup</a></li>
+                <li><a href="#trigger">Step 1: Trigger</a></li>
+                <li><a href="#condition">Step 2: Condition</a></li>
+                <li><a href="#attachment">Step 3: Get Attachment</a></li>
+                <li><a href="#ai-extract">Step 4: AI Extract</a></li>
+                <li><a href="#classify">Step 5: Classify</a></li>
+                <li><a href="#parse">Step 6: Parse Fields</a></li>
+                <li><a href="#webhook">Step 7: Send to Webhook</a></li>
+                <li><a href="#testing">Testing</a></li>
+                <li><a href="#tips">Pro Tips</a></li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>PO Pipeline Power Automate Setup</h1>
+                <p>Complete guide to automating your Purchase Order processing with Microsoft Power Automate</p>
+            </div>
+
+            <!-- Overview Section -->
+            <div class="section" id="overview">
+                <h2><span class="section-number">📋</span>Overview</h2>
+                <p>This guide walks you through setting up a Power Automate cloud flow that automatically:</p>
+                <ul class="checklist">
+                    <li>Monitors your email inbox for incoming PO attachments</li>
+                    <li>Extracts text and structured data from PDF documents</li>
+                    <li>Classifies whether an attachment is a Purchase Order (not an invoice)</li>
+                    <li>Extracts key fields: PO number, customer name, amount, line items</li>
+                    <li>Sends the processed data to your webhook for storage and further processing</li>
+                </ul>
+            </div>
+
+            <!-- Prerequisites -->
+            <div class="section" id="prerequisites">
+                <h2><span class="section-number">✓</span>Prerequisites</h2>
+                <p>Before you start, make sure you have:</p>
+                <ul class="checklist">
+                    <li>Microsoft 365 account with Power Automate access</li>
+                    <li>Access to the email inbox: halo@613originals.com (or your forwarding inbox)</li>
+                    <li>AI Builder credits (for document extraction)</li>
+                    <li>Access to your webhook endpoint</li>
+                </ul>
+                <div class="highlight-box">
+                    <strong>Note:</strong> Power Automate is included in most Microsoft 365 Business plans. If you don't have access, check with your IT administrator.
+                </div>
+            </div>
+
+            <!-- Setup Overview -->
+            <div class="section" id="setup">
+                <h2><span class="section-number">⚙</span>Flow Architecture</h2>
+                <div class="step">
+                    <p>Your flow will have this structure:</p>
+                    <div class="step-content">
+                        <strong>Trigger:</strong> New email arrives → <strong>Condition:</strong> Has attachments? → <strong>Get Attachment:</strong> Extract PDF → <strong>AI Builder:</strong> Extract text → <strong>Condition:</strong> Is it a PO? → <strong>Parse:</strong> Extract fields → <strong>HTTP POST:</strong> Send to webhook
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: Trigger -->
+            <div class="section" id="trigger">
+                <h2><span class="section-number">1</span>Trigger: When a New Email Arrives</h2>
+                <div class="step">
+                    <h3>Create the Trigger</h3>
+                    <p>Start by creating a new cloud flow in Power Automate:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Go to <strong>power.microsoft.com</strong></li>
+                        <li>Click <strong>Create</strong> → <strong>Cloud flow</strong> → <strong>Automated cloud flow</strong></li>
+                        <li>Name it: "PO Pipeline - Email Processor"</li>
+                        <li>Search for and select <strong>"When a new email arrives (V3)"</strong> connector</li>
+                        <li>Click <strong>Create</strong></li>
+                    </ol>
+                </div>
+
+                <div class="step">
+                    <h3>Configure the Trigger</h3>
+                    <p>Set up the email trigger to monitor your PO inbox:</p>
+                    <div class="step-content">
+                        <strong>Mailbox:</strong> halo@613originals.com<br>
+                        <strong>Folder:</strong> Inbox<br>
+                        <strong>Include Attachments:</strong> Yes<br>
+                        <strong>Only with Attachments:</strong> Yes
+                    </div>
+                    <div class="highlight-box">
+                        <strong>Tip:</strong> If your POs come from forwarded emails, create a separate folder called "PO Submissions" and set up a mail rule to forward incoming POs there.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Condition - Has Attachments -->
+            <div class="section" id="condition">
+                <h2><span class="section-number">2</span>Condition: Check for Attachments</h2>
+                <div class="step">
+                    <h3>Add a Condition Action</h3>
+                    <p>Even though we filtered for attachments, let's add explicit logic:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>+ New step</strong></li>
+                        <li>Search for <strong>"Condition"</strong> (Control action)</li>
+                        <li>Configure it as follows:</li>
+                    </ol>
+                    <div class="step-content">
+                        <strong>If:</strong><br>
+                        Field: "Has Attachments"<br>
+                        Operator: "is equal to"<br>
+                        Value: "true"
+                    </div>
+                    <p style="margin-top: 1rem; color: #94a3b8;">Leave the "If false" branch empty. All subsequent steps will go in the "If true" branch.</p>
+                </div>
+            </div>
+
+            <!-- Step 3: Get Attachment -->
+            <div class="section" id="attachment">
+                <h2><span class="section-number">3</span>Get Attachment Content</h2>
+                <div class="step">
+                    <h3>Extract the PDF Attachment</h3>
+                    <p>Inside the "If true" branch:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>Add an action</strong> (inside the "true" branch)</li>
+                        <li>Search for <strong>"Get attachment (V2)"</strong> from Outlook</li>
+                        <li>Configure:</li>
+                    </ol>
+                    <div class="step-content">
+                        <strong>Email Id:</strong> Select "Message Id" from trigger<br>
+                        <strong>Attachment Id:</strong> Select "Attachment Id" from trigger<br>
+                        <strong>Note:</strong> This applies to the first attachment only
+                    </div>
+                    <div class="highlight-box">
+                        <strong>For multiple attachments:</strong> If an email has multiple PDFs, use "Apply to each" to loop through all attachments.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: AI Extract -->
+            <div class="section" id="ai-extract">
+                <h2><span class="section-number">4</span>AI Builder: Extract Text from PDF</h2>
+                <div class="step">
+                    <h3>Use AI Builder to Extract Document Content</h3>
+                    <p>Add the AI-powered extraction action:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>+ Add an action</strong></li>
+                        <li>Search for <strong>"Extract information from documents" (AI Builder)</strong></li>
+                        <li>If not available, try <strong>"Extract text from PDF"</strong></li>
+                        <li>Configure:</li>
+                    </ol>
+                    <div class="step-content">
+                        <strong>Document:</strong> Select "File Content" from "Get attachment" action<br>
+                        <strong>Layout Type:</strong> Document (default)<br>
+                    </div>
+                    <div class="warning-box">
+                        <strong>AI Builder Credits:</strong> This action consumes AI Builder credits. Check your usage. Each document extraction typically costs 1 credit.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Classify -->
+            <div class="section" id="classify">
+                <h2><span class="section-number">5</span>Classify: Is it a PO (Not an Invoice)?</h2>
+                <div class="step">
+                    <h3>Add Logic to Filter POs</h3>
+                    <p>Use a Condition action to classify the document:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>+ Add an action</strong></li>
+                        <li>Add another <strong>Condition</strong></li>
+                        <li>Configure the logic:</li>
+                    </ol>
+                    <div class="step-content">
+                        <strong>If:</strong><br>
+                        Field: "Extracted text" (from AI Builder output)<br>
+                        Operator: "contains"<br>
+                        Value: "Purchase Order"<br>
+                        <br>
+                        <strong>AND</strong><br>
+                        <br>
+                        Field: "Extracted text"<br>
+                        Operator: "does not contain"<br>
+                        Value: "Invoice"
+                    </div>
+                    <div class="highlight-box">
+                        <strong>Classification Logic:</strong> This condition checks:<br>
+                        ✓ Document contains "Purchase Order" keyword<br>
+                        ✓ Document does NOT contain "Invoice"<br>
+                        ✓ This filters out invoices and payment-related documents
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6: Parse Fields -->
+            <div class="section" id="parse">
+                <h2><span class="section-number">6</span>Parse: Extract Key Fields</h2>
+                <div class="step">
+                    <h3>Extract Structured Data</h3>
+                    <p>Inside the second Condition's "If true" branch, add a "Parse JSON" action:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>+ Add an action</strong></li>
+                        <li>Search for <strong>"Parse JSON"</strong> (Data Operations)</li>
+                        <li>Set Content to the extracted text from AI Builder</li>
+                        <li>Use this schema:</li>
+                    </ol>
+                    <div class="code-block"><code>{
+  "type": "object",
+  "properties": {
+    "po_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "total_amount": {
+      "type": "string"
+    },
+    "line_items_count": {
+      "type": "string"
+    },
+    "ship_to": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    }
+  }
+}</code></div>
+                    <div class="warning-box">
+                        <strong>Manual Parsing:</strong> Since AI Builder may not structure fields perfectly, you might need to use expressions to extract values. For example, use <code>substring()</code> and <code>indexOf()</code> functions to locate "PO #" and extract the number after it.
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>Alternative: Use Text Functions</h3>
+                    <p>If Parse JSON doesn't work well, use these expressions to extract fields:</p>
+                    <div class="code-block"><code>// Extract PO Number
+substring(outputs('AI_Builder_Extract').body,
+  indexOf(outputs('AI_Builder_Extract').body, 'PO #'),
+  20)
+
+// Extract Total Amount
+substring(outputs('AI_Builder_Extract').body,
+  indexOf(outputs('AI_Builder_Extract').body, 'Total: $'),
+  15)</code></div>
+                </div>
+            </div>
+
+            <!-- Step 7: Webhook -->
+            <div class="section" id="webhook">
+                <h2><span class="section-number">7</span>Send to Webhook</h2>
+                <div class="step">
+                    <h3>POST Data to Your Edge Function</h3>
+                    <p>Create an HTTP action to send the extracted PO data:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li>Click <strong>+ Add an action</strong></li>
+                        <li>Search for <strong>"HTTP"</strong></li>
+                        <li>Configure:</li>
+                    </ol>
+                    <div class="step-content">
+                        <strong>Method:</strong> POST<br>
+                        <strong>URI:</strong> (see box below)<br>
+                        <strong>Headers:</strong><br>
+                        Content-Type: application/json<br>
+                        <br>
+                        <strong>Body:</strong> (see JSON format below)
+                    </div>
+                </div>
+
+                <div class="webhook-url-box">
+                    <div class="webhook-url-label">Webhook Endpoint URL</div>
+                    <div class="webhook-url">https://viyxlkpqxsgwthgltilo.supabase.co/functions/v1/ingest-po</div>
+                    <button class="copy-btn" onclick="copyWebhookUrl()">Copy URL</button>
+                </div>
+
+                <div class="step">
+                    <h3>JSON Body Format</h3>
+                    <p>Use this JSON structure in the HTTP body:</p>
+                    <div class="code-block"><code>{
+  "po_number": "@{body('Parse_JSON')?['po_number']}",
+  "customer_name": "@{body('Parse_JSON')?['customer_name']}",
+  "total_amount": "@{body('Parse_JSON')?['total_amount']}",
+  "line_items_count": "@{body('Parse_JSON')?['line_items_count']}",
+  "ship_to": "@{body('Parse_JSON')?['ship_to']}",
+  "po_date": "@{body('Parse_JSON')?['date']}",
+  "priority": "normal",
+  "notes": "Auto-extracted from email",
+  "source_email": "@{triggerOutputs()?['body/from']}",
+  "email_subject": "@{triggerOutputs()?['body/subject']}",
+  "attachment_name": "@{outputs('Get_attachment')?['body/name']}"
+}</code></div>
+                    <div class="highlight-box">
+                        <strong>Field Mapping:</strong> Adjust the expressions above based on how you structured your Parse JSON or text extraction. The @ syntax references Power Automate variables and outputs.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Testing Section -->
+            <div class="section" id="testing">
+                <h2><span class="section-number">🧪</span>Testing Your Flow</h2>
+                <div class="step">
+                    <h3>Test Before Production</h3>
+                    <p>Follow these steps to safely test your flow:</p>
+                    <ol style="margin-left: 2rem; color: #cbd5e1;">
+                        <li><strong>Save the flow</strong> before testing</li>
+                        <li>Click <strong>Test</strong> button (top right)</li>
+                        <li>Choose <strong>"I'll perform the trigger action"</strong></li>
+                        <li>Click <strong>Save & Test</strong></li>
+                        <li>Send a test email with a PO PDF to halo@613originals.com</li>
+                        <li>Monitor the flow run history to debug any issues</li>
+                    </ol>
+                </div>
+
+                <div class="step">
+                    <h3>Debugging Tips</h3>
+                    <p>If something goes wrong:</p>
+                    <ul style="margin-left: 2rem; color: #cbd5e1;">
+                        <li><strong>Check the run history:</strong> Click on a failed run to see which step failed</li>
+                        <li><strong>Inspect outputs:</strong> Expand each action to see what data it produced</li>
+                        <li><strong>Test with simple files first:</strong> Use clean, well-formatted PO PDFs before complex documents</li>
+                        <li><strong>Verify webhook accessibility:</strong> Use the test tool to confirm your webhook is reachable</li>
+                        <li><strong>Check AI Builder:</strong> If extraction fails, the PDF might be scanned image-based (OCR needed)</li>
+                    </ul>
+                </div>
+
+                <div class="success-box">
+                    <strong>Success indicators:</strong> The HTTP action returns a 200 status code and the webhook logs the PO data successfully.
+                </div>
+            </div>
+
+            <!-- Pro Tips -->
+            <div class="section" id="tips">
+                <h2><span class="section-number">💡</span>Pro Tips & Best Practices</h2>
+
+                <div class="tips-grid">
+                    <div class="tip-card">
+                        <h4>Handle Different PO Formats</h4>
+                        <p>Use multiple condition branches to handle variations. Some POs say "PO #", others say "Order #" or "REF #". Create multiple extraction patterns.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <h4>Add Error Handling</h4>
+                        <p>Use "Configure run after" on actions to catch failures. For AI extraction failures, add a fallback using text parsing functions.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <h4>Test Different Document Types</h4>
+                        <p>Test with scanned PDFs, digital PDFs, and different vendor formats. This helps identify patterns your flow needs to handle.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <h4>Monitor AI Builder Costs</h4>
+                        <p>Each extraction action consumes credits. Check your usage in the AI Builder section of Power Automate. Budget accordingly for volume.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <h4>Use Selective Triggering</h4>
+                        <p>Create mail rules to automatically move POs to a dedicated folder. This reduces the number of times your flow triggers.</p>
+                    </div>
+
+                    <div class="tip-card">
+                        <h4>Log All Runs</h4>
+                        <p>Consider adding an action to log every flow run (successful or failed) to a SharePoint list or database for auditing.</p>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <strong>Advanced:</strong> If you need to handle invoices too, duplicate this flow and invert the classification logic. Have a separate flow that captures invoices with different processing.
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="section" style="border-top: 2px solid #334155; padding-top: 2rem;">
+                <h2>You're Ready!</h2>
+                <p>Your PO pipeline is now set up to:</p>
+                <ul class="checklist">
+                    <li>Automatically detect incoming PO emails</li>
+                    <li>Extract text and structure from PDF documents</li>
+                    <li>Classify documents as Purchase Orders (not invoices)</li>
+                    <li>Parse key information</li>
+                    <li>Send data to your webhook for further processing</li>
+                </ul>
+                <div class="success-box">
+                    <strong>Next Steps:</strong> Test the flow with real POs, monitor performance, and use the test tool to verify your webhook is receiving data correctly.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Copy webhook URL to clipboard
+        function copyWebhookUrl() {
+            const url = 'https://viyxlkpqxsgwthgltilo.supabase.co/functions/v1/ingest-po';
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = 'Copied!';
+                btn.style.background = '#22c55e';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#f59e0b';
+                }, 2000);
+            });
+        }
+
+        // Smooth scroll and active nav highlight
+        const navLinks = document.querySelectorAll('.nav-links a');
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                navLinks.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+                const target = link.getAttribute('href');
+                const section = document.querySelector(target);
+                section.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Update active nav on scroll
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (window.pageYOffset >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

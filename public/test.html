@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PO Webhook Test Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Form Section */
+        .form-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 2rem;
+            height: fit-content;
+        }
+
+        .form-section h2 {
+            color: #f59e0b;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            color: #cbd5e1;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="number"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #f59e0b;
+            background: #1e293b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.85rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #0f172a;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .btn-sample {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .btn-sample:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+
+        .btn-clear {
+            background: #475569;
+            color: #e2e8f0;
+        }
+
+        .btn-clear:hover {
+            background: #64748b;
+        }
+
+        /* Response Section */
+        .response-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .response-section h2 {
+            color: #f59e0b;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .response-status {
+            display: none;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .response-status.show {
+            display: flex;
+        }
+
+        .status-success {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+            border: 1px solid #22c55e;
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+
+        .status-loading {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        .response-body {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #a1e8ff;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.4;
+            flex: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .response-empty {
+            color: #94a3b8;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 2rem;
+            grid-column: 1 / -1;
+        }
+
+        .info-box h3 {
+            color: #f59e0b;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-box p {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .webhook-url {
+            background: #0f172a;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-top: 0.75rem;
+            font-family: 'Monaco', 'Courier New', monospace;
+            color: #f59e0b;
+            font-size: 0.85rem;
+            word-break: break-all;
+            border: 1px solid #334155;
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-section {
+                height: auto;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+
+        /* Request Details */
+        .request-details {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #334155;
+        }
+
+        .detail-row {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .detail-label {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: #cbd5e1;
+            font-family: 'Monaco', 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        /* Helpful section */
+        .helpful-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        .helpful-section h2 {
+            color: #f59e0b;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .helpful-section p {
+            color: #cbd5e1;
+            margin-bottom: 0.75rem;
+            line-height: 1.6;
+        }
+
+        .helpful-section ul {
+            margin-left: 2rem;
+            color: #cbd5e1;
+        }
+
+        .helpful-section li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PO Webhook Test Tool</h1>
+            <p>Manually test your webhook endpoint with sample PO data</p>
+        </div>
+
+        <div class="content-grid">
+            <!-- Form Section -->
+            <div class="form-section">
+                <h2>📝 PO Details</h2>
+                <form id="poForm">
+                    <div class="form-group">
+                        <label for="po_number">PO Number *</label>
+                        <input type="text" id="po_number" name="po_number" required value="PO-2024-001234" placeholder="e.g., PO-2024-001234">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="customer_name">Customer Name *</label>
+                        <input type="text" id="customer_name" name="customer_name" required value="Acme Corporation" placeholder="e.g., Acme Corporation">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total_amount">Total Amount ($) *</label>
+                        <input type="number" id="total_amount" name="total_amount" required step="0.01" value="15234.50" placeholder="e.g., 15234.50">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="line_items_count">Line Items Count *</label>
+                        <input type="number" id="line_items_count" name="line_items_count" required value="5" placeholder="e.g., 5" min="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select id="priority" name="priority">
+                            <option value="normal" selected>Normal</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="source_email">Source Email</label>
+                        <input type="email" id="source_email" name="source_email" value="vendor@example.com" placeholder="e.g., vendor@example.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" name="notes" placeholder="Any additional notes about this PO...">Auto-extracted from email attachment</textarea>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-submit" onclick="submitPO()" id="submitBtn">
+                            Submit PO
+                        </button>
+                        <button type="button" class="btn-sample" onclick="loadSampleData()">
+                            Load Sample
+                        </button>
+                        <button type="button" class="btn-clear" onclick="clearForm()">
+                            Clear
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Response Section -->
+            <div class="response-section">
+                <h2>📊 Response</h2>
+                <div class="response-status" id="responseStatus"></div>
+                <div class="response-body" id="responseBody">
+                    <div class="response-empty">No response yet. Fill the form and click "Submit PO" to test the webhook.</div>
+                </div>
+                <div class="request-details" id="requestDetails" style="display: none;"></div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="info-box">
+                <h3>ℹ Webhook Information</h3>
+                <p><strong>Endpoint URL:</strong></p>
+                <div class="webhook-url">https://viyxlkpqxsgwthgltilo.supabase.co/functions/v1/ingest-po</div>
+                <p style="margin-top: 1rem;"><strong>Method:</strong> POST</p>
+                <p><strong>Content-Type:</strong> application/json</p>
+                <p>This tool sends your PO data to the webhook endpoint and displays the response. Perfect for testing your integration before connecting the Power Automate flow.</p>
+            </div>
+        </div>
+
+        <!-- Helpful Info -->
+        <div class="helpful-section">
+            <h2>💡 How to Use This Tool</h2>
+            <p><strong>1. Fill in PO Details:</strong> Enter the Purchase Order information in the form on the left. Sample data is pre-filled to get you started quickly.</p>
+            <p><strong>2. Click Submit PO:</strong> The tool will send a POST request to your webhook endpoint with the data as JSON.</p>
+            <p><strong>3. Check the Response:</strong> The response section will show whether the request was successful (200 status code) or if there was an error. You'll see the exact response body for debugging.</p>
+            <p><strong>4. Request Details:</strong> After submission, you'll see the exact request details (headers, body, etc.) that were sent, useful for debugging.</p>
+            <p style="margin-top: 1.5rem;"><strong>Expected Success Response:</strong></p>
+            <pre style="background: #0f172a; padding: 1rem; border-radius: 6px; margin-top: 0.5rem; font-family: 'Monaco', monospace; color: #a1e8ff; font-size: 0.85rem; overflow-x: auto;">{
+  "success": true,
+  "po_id": "uuid-here",
+  "message": "PO successfully ingested",
+  "po_number": "PO-2024-001234"
+}</pre>
+            <p style="margin-top: 1.5rem;"><strong>Common Issues:</strong></p>
+            <ul>
+                <li><strong>CORS Error:</strong> If you see a CORS error, the webhook endpoint may not accept requests from your domain. Check webhook configuration.</li>
+                <li><strong>400 Bad Request:</strong> Ensure all required fields are populated and formatted correctly.</li>
+                <li><strong>500 Server Error:</strong> The webhook server had an error. Check the server logs for details.</li>
+                <li><strong>Network Error:</strong> Ensure the webhook URL is correct and the endpoint is accessible.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const WEBHOOK_URL = 'https://viyxlkpqxsgwthgltilo.supabase.co/functions/v1/ingest-po';
+
+        async function submitPO() {
+            const form = document.getElementById('poForm');
+
+            // Validate form
+            if (!form.checkValidity()) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            // Gather form data
+            const poData = {
+                po_number: document.getElementById('po_number').value,
+                customer_name: document.getElementById('customer_name').value,
+                total_amount: document.getElementById('total_amount').value,
+                line_items_count: parseInt(document.getElementById('line_items_count').value),
+                priority: document.getElementById('priority').value,
+                source_email: document.getElementById('source_email').value || 'test@example.com',
+                notes: document.getElementById('notes').value,
+                timestamp: new Date().toISOString()
+            };
+
+            // Show loading state
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
+
+            const statusEl = document.getElementById('responseStatus');
+            const bodyEl = document.getElementById('responseBody');
+            const detailsEl = document.getElementById('requestDetails');
+
+            statusEl.classList.add('show');
+            statusEl.className = 'response-status show status-loading';
+            statusEl.innerHTML = '<span class="spinner"></span> Sending request to webhook...';
+            detailsEl.style.display = 'none';
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(poData)
+                });
+
+                const responseText = await response.text();
+                let responseData;
+                try {
+                    responseData = JSON.parse(responseText);
+                } catch {
+                    responseData = responseText;
+                }
+
+                // Display response
+                if (response.ok) {
+                    statusEl.className = 'response-status show status-success';
+                    statusEl.innerHTML = '✓ Success! Webhook received your PO.';
+                } else {
+                    statusEl.className = 'response-status show status-error';
+                    statusEl.innerHTML = `✗ Error ${response.status}: ${response.statusText}`;
+                }
+
+                // Format response body
+                if (typeof responseData === 'object') {
+                    bodyEl.textContent = JSON.stringify(responseData, null, 2);
+                } else {
+                    bodyEl.textContent = responseData;
+                }
+
+                // Show request details
+                showRequestDetails(poData, response.status);
+
+            } catch (error) {
+                statusEl.className = 'response-status show status-error';
+                statusEl.innerHTML = '✗ Network Error';
+                bodyEl.textContent = `Error: ${error.message}\n\nMake sure:\n1. The webhook URL is correct\n2. Your network allows external requests\n3. The server is running and accessible`;
+                detailsEl.style.display = 'none';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            }
+        }
+
+        function showRequestDetails(poData, statusCode) {
+            const detailsEl = document.getElementById('requestDetails');
+            detailsEl.innerHTML = `
+                <h3 style="color: #f59e0b; margin-bottom: 1rem;">Request Details</h3>
+                <div class="detail-row">
+                    <div class="detail-label">URL</div>
+                    <div class="detail-value">${WEBHOOK_URL}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Method</div>
+                    <div class="detail-value">POST</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Status Code</div>
+                    <div class="detail-value">${statusCode}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Content-Type</div>
+                    <div class="detail-value">application/json</div>
+                </div>
+                <div style="margin-top: 1rem; border-top: 1px solid #334155; padding-top: 1rem;">
+                    <div style="color: #f59e0b; margin-bottom: 0.5rem; font-weight: 600;">Request Body:</div>
+                    <div style="background: #0f172a; padding: 0.75rem; border-radius: 4px; font-family: 'Monaco', monospace; font-size: 0.8rem; color: #a1e8ff; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;">${JSON.stringify(poData, null, 2)}</div>
+                </div>
+            `;
+            detailsEl.style.display = 'block';
+        }
+
+        function loadSampleData() {
+            const samples = [
+                {
+                    po_number: 'PO-2026-001234',
+                    customer_name: 'Acme Corporation',
+                    total_amount: '15234.50',
+                    line_items_count: '5',
+                    priority: 'normal',
+                    source_email: 'vendor@acme.com',
+                    notes: 'Auto-extracted from email attachment'
+                },
+                {
+                    po_number: 'PO-2026-005678',
+                    customer_name: 'GlobalTech Solutions',
+                    total_amount: '42890.00',
+                    line_items_count: '12',
+                    priority: 'urgent',
+                    source_email: 'procurement@globaltech.com',
+                    notes: 'Urgent order - rush delivery ASAP'
+                },
+                {
+                    po_number: 'PO-2026-009999',
+                    customer_name: 'Premier Manufacturing Ltd',
+                    total_amount: '8750.25',
+                    line_items_count: '3',
+                    priority: 'normal',
+                    source_email: 'orders@premier-mfg.com',
+                    notes: 'Standard bulk order - 50 custom tees'
+                }
+            ];
+
+            const sample = samples[Math.floor(Math.random() * samples.length)];
+
+            document.getElementById('po_number').value = sample.po_number;
+            document.getElementById('customer_name').value = sample.customer_name;
+            document.getElementById('total_amount').value = sample.total_amount;
+            document.getElementById('line_items_count').value = sample.line_items_count;
+            document.getElementById('priority').value = sample.priority;
+            document.getElementById('source_email').value = sample.source_email;
+            document.getElementById('notes').value = sample.notes;
+        }
+
+        function clearForm() {
+            document.getElementById('poForm').reset();
+            document.getElementById('responseStatus').classList.remove('show');
+            document.getElementById('responseBody').innerHTML = '<div class="response-empty">No response yet. Fill the form and click "Submit PO" to test the webhook.</div>';
+            document.getElementById('requestDetails').style.display = 'none';
+        }
+
+        // Load sample data on page load
+        window.addEventListener('load', () => {
+            // Form already has default values from HTML
+        });
+    </script>
+</body>
+</html>

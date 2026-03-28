@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>613 Originals - PO Pipeline</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Using fetch() directly against Supabase REST API - no SDK needed -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        #root {
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            gap: 32px;
+            padding: 16px 24px;
+            background-color: white;
+            border-bottom: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .stat-value.currency {
+            font-size: 20px;
+        }
+
+        /* Filters Bar */
+        .filters-bar {
+            padding: 16px 24px;
+            background-color: white;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-input,
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            color: #333;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .filter-input:focus,
+        .filter-select:focus {
+            outline: none;
+            border-color: #1a1a2e;
+            box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.1);
+        }
+
+        .filter-input::placeholder {
+            color: #999;
+        }
+
+        .btn-reset {
+            padding: 8px 16px;
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: #e8e8e8;
+            border-color: #ccc;
+        }
+
+        .btn-add-po {
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: auto;
+        }
+
+        .btn-add-po:hover {
+            background-color: #45a049;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        /* Kanban Container */
+        .kanban-container {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 24px;
+            flex: 1;
+            background-color: #f9f9f9;
+            min-height: 0;
+        }
+
+        .kanban-container::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .kanban-container::-webkit-scrollbar-track {
+            background: #f0f0f0;
+        }
+
+        .kanban-container::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        .kanban-container::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        /* Column Styling */
+        .column {
+            flex: 0 0 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .column-header {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .column-count {
+            background-color: rgba(255,255,255,0.3);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Column colors */
+        .column-header.new { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .column-header.review { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .column-header.approved { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .column-header.in_production { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .column-header.shipped { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+        .column-header.fulfilled { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+
+        /* Droppable Area */
+        .droppable-area {
+            flex: 1;
+            padding: 12px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            background-color: rgba(255,255,255,0.5);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 0;
+            transition: all 0.2s;
+        }
+
+        .droppable-area.drag-over {
+            background-color: rgba(26, 26, 46, 0.05);
+            border-color: #1a1a2e;
+            box-shadow: inset 0 0 8px rgba(26, 26, 46, 0.1);
+        }
+
+        .droppable-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .droppable-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .droppable-area::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        /* PO Card */
+        .po-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: grab;
+            transition: all 0.2s;
+            border-left: 4px solid #ddd;
+            user-select: none;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .po-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+
+        .po-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .po-card.urgent { border-left-color: #f44336; }
+        .po-card.normal { border-left-color: #2196F3; }
+        .po-card.low { border-left-color: #9E9E9E; }
+
+        .po-number {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1a2e;
+            word-break: break-word;
+        }
+
+        .po-customer {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .po-amount {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2e7d32;
+            margin-bottom: 4px;
+        }
+
+        .po-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .po-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .priority-badge.urgent {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .priority-badge.normal {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .priority-badge.low {
+            background-color: #f5f5f5;
+            color: #616161;
+        }
+
+        /* Attachment icon on card */
+        .po-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .attachment-icon {
+            color: #999;
+            font-size: 16px;
+            flex-shrink: 0;
+            title: 'Has PDF attachment';
+        }
+
+        /* Detail Modal */
+        .detail-modal {
+            max-width: 600px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .detail-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-field.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 14px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .detail-value.large {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2e7d32;
+        }
+
+        .detail-notes {
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px 12px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #555;
+            white-space: pre-wrap;
+        }
+
+        .amount-editable {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .amount-editable:hover .amount-edit-hint {
+            opacity: 1;
+        }
+
+        .amount-edit-hint {
+            font-size: 11px;
+            color: #999;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .amount-input {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2e7d32;
+            border: 2px solid #4CAF50;
+            border-radius: 6px;
+            padding: 4px 8px;
+            width: 160px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-download:hover {
+            background: #0f0f1e;
+            box-shadow: 0 4px 12px rgba(26, 26, 46, 0.3);
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+        }
+
+        .save-indicator {
+            font-size: 12px;
+            color: #4CAF50;
+            font-weight: 600;
+            margin-left: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .save-indicator.visible {
+            opacity: 1;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: #1a1a2e;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a2e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            color: #333;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #1a1a2e;
+            box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: #1a1a2e;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0f0f1e;
+            box-shadow: 0 4px 12px rgba(26, 26, 46, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+
+        /* Loading & Empty States */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+            text-align: center;
+            color: #999;
+            min-height: 200px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f0f0f0;
+            border-top-color: #1a1a2e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 20px;
+            }
+
+            .stats-bar {
+                gap: 16px;
+            }
+
+            .stat-value {
+                font-size: 18px;
+            }
+
+            .filters-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-input,
+            .filter-select {
+                width: 100%;
+            }
+
+            .btn-add-po {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .column {
+                flex: 0 0 300px;
+            }
+
+            .modal {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // Supabase REST API (no SDK needed)
+        const SUPABASE_URL = 'https://viyxlkpqxsgwthgltilo.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZpeXhsa3BxeHNnd3RoZ2x0aWxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NDUzODksImV4cCI6MjA5MDEyMTM4OX0.qtirNmjDaNe7AnngMsIwyvT5br6lKcS2T0cEpCdPnN0';
+        const REST_URL = `${SUPABASE_URL}/rest/v1`;
+        const HEADERS = {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation',
+        };
+
+        async function dbSelect(table, query = '') {
+            const res = await fetch(`${REST_URL}/${table}?${query}`, { headers: HEADERS });
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        }
+
+        async function dbInsert(table, data) {
+            const res = await fetch(`${REST_URL}/${table}`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify(data),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        }
+
+        async function dbUpdate(table, match, data) {
+            const params = Object.entries(match).map(([k,v]) => `${k}=eq.${v}`).join('&');
+            const res = await fetch(`${REST_URL}/${table}?${params}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify(data),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        }
+
+        // Constants
+        const STAGES = [
+            { id: 'new', label: 'New', color: 'new' },
+            { id: 'review', label: 'Review', color: 'review' },
+            { id: 'approved', label: 'Approved', color: 'approved' },
+            { id: 'in_production', label: 'In Production', color: 'in_production' },
+            { id: 'shipped', label: 'Shipped', color: 'shipped' },
+            { id: 'fulfilled', label: 'Fulfilled', color: 'fulfilled' },
+        ];
+
+        const PRIORITIES = ['urgent', 'normal', 'low'];
+
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+            }).format(amount);
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // PO Card Component
+        function POCard({ po, onDragStart, onClick }) {
+            return (
+                <div
+                    className={`po-card ${po.priority}`}
+                    draggable="true"
+                    onDragStart={(e) => onDragStart(e, po)}
+                    onClick={() => onClick(po)}
+                >
+                    <div className="po-card-header">
+                        <div className="po-number">{po.po_number}</div>
+                        {po.attachment_url && <span className="attachment-icon" title="Has PDF attachment">📎</span>}
+                    </div>
+                    <div className="po-customer">{po.customer_name}</div>
+                    <div className="po-amount">{formatCurrency(po.total_amount)}</div>
+                    <div className="po-meta">
+                        <div className="po-meta-item">📅 {formatDate(po.received_date)}</div>
+                        <div className="po-meta-item">📦 {po.line_items_count} items</div>
+                    </div>
+                    <div>
+                        <span className={`priority-badge ${po.priority}`}>
+                            {po.priority}
+                        </span>
+                    </div>
+                </div>
+            );
+        }
+
+        // PO Detail Modal Component
+        function PODetailModal({ po, isOpen, onClose, onAmountSaved }) {
+            const [editingAmount, setEditingAmount] = useState(false);
+            const [amountValue, setAmountValue] = useState('');
+            const [saving, setSaving] = useState(false);
+            const [saved, setSaved] = useState(false);
+
+            if (!isOpen || !po) return null;
+
+            const handleAmountClick = () => {
+                setAmountValue(String(po.total_amount || 0));
+                setEditingAmount(true);
+                setSaved(false);
+            };
+
+            const handleAmountSave = async () => {
+                const newAmount = parseFloat(amountValue) || 0;
+                setSaving(true);
+                try {
+                    await dbUpdate('purchase_orders', { id: po.id }, {
+                        total_amount: newAmount,
+                        updated_at: new Date().toISOString(),
+                    });
+                    setEditingAmount(false);
+                    setSaved(true);
+                    onAmountSaved(po.id, newAmount);
+                    setTimeout(() => setSaved(false), 2000);
+                } catch (err) {
+                    console.error('Failed to save amount:', err);
+                    alert('Failed to save: ' + err.message);
+                } finally {
+                    setSaving(false);
+                }
+            };
+
+            const handleAmountKeyDown = (e) => {
+                if (e.key === 'Enter') handleAmountSave();
+                if (e.key === 'Escape') setEditingAmount(false);
+            };
+
+            const stageLabel = STAGES.find(s => s.id === po.stage)?.label || po.stage;
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal detail-modal" onClick={(e) => e.stopPropagation()}>
+                        <h2 className="modal-title">{po.po_number}</h2>
+
+                        <div className="detail-grid">
+                            <div className="detail-field">
+                                <span className="detail-label">Customer</span>
+                                <span className="detail-value">{po.customer_name}</span>
+                            </div>
+                            <div className="detail-field">
+                                <span className="detail-label">Stage</span>
+                                <span className="detail-value">{stageLabel}</span>
+                            </div>
+                            <div className="detail-field">
+                                <span className="detail-label">Priority</span>
+                                <span className={`priority-badge ${po.priority}`}>{po.priority}</span>
+                            </div>
+                            <div className="detail-field">
+                                <span className="detail-label">Received</span>
+                                <span className="detail-value">{formatDate(po.received_date)}</span>
+                            </div>
+                            <div className="detail-field">
+                                <span className="detail-label">Total Amount</span>
+                                {editingAmount ? (
+                                    <div style={{display:'flex', gap:'8px', alignItems:'center'}}>
+                                        <input
+                                            className="amount-input"
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={amountValue}
+                                            onChange={(e) => setAmountValue(e.target.value)}
+                                            onKeyDown={handleAmountKeyDown}
+                                            onBlur={handleAmountSave}
+                                            autoFocus
+                                            disabled={saving}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="amount-editable" onClick={handleAmountClick}>
+                                        <span className="detail-value large">{formatCurrency(po.total_amount)}</span>
+                                        <span className="amount-edit-hint">click to edit</span>
+                                        <span className={`save-indicator ${saved ? 'visible' : ''}`}>Saved!</span>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="detail-field">
+                                <span className="detail-label">Line Items</span>
+                                <span className="detail-value">{po.line_items_count}</span>
+                            </div>
+                            {po.source_email && (
+                                <div className="detail-field full-width">
+                                    <span className="detail-label">Source Email</span>
+                                    <span className="detail-value">{po.source_email}</span>
+                                </div>
+                            )}
+                            {po.notes && (
+                                <div className="detail-field full-width">
+                                    <span className="detail-label">Notes</span>
+                                    <div className="detail-notes">{po.notes}</div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="detail-actions">
+                            {po.attachment_url && (
+                                <a
+                                    href={po.attachment_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn-download"
+                                >
+                                    📄 Download PDF
+                                </a>
+                            )}
+                            <button className="btn-secondary" onClick={onClose} style={{marginLeft: 'auto'}}>
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Column Component
+        function Column({ stage, pos, onDragOver, onDragLeave, onDrop, onDragStart, onCardClick }) {
+            const [isDragOver, setIsDragOver] = useState(false);
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+                onDragOver(e);
+            };
+
+            const handleDragLeave = (e) => {
+                if (e.target.classList.contains('droppable-area')) {
+                    setIsDragOver(false);
+                }
+                onDragLeave(e);
+            };
+
+            const handleDrop = (e) => {
+                e.preventDefault();
+                setIsDragOver(false);
+                onDrop(e, stage.id);
+            };
+
+            return (
+                <div className="column">
+                    <div className={`column-header ${stage.color}`}>
+                        <span>{stage.label}</span>
+                        <span className="column-count">{pos.length}</span>
+                    </div>
+                    <div
+                        className={`droppable-area ${isDragOver ? 'drag-over' : ''}`}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                    >
+                        {pos.length === 0 ? (
+                            <div className="empty-state">
+                                <div className="empty-state-icon">📭</div>
+                                <div>No POs</div>
+                            </div>
+                        ) : (
+                            pos.map(po => (
+                                <POCard
+                                    key={po.id}
+                                    po={po}
+                                    onDragStart={onDragStart}
+                                    onClick={onCardClick}
+                                />
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Add PO Modal Component
+        function AddPOModal({ isOpen, onClose, onSubmit, isLoading }) {
+            const [formData, setFormData] = useState({
+                po_number: '',
+                customer_name: '',
+                total_amount: '',
+                priority: 'normal',
+                line_items_count: '1',
+                notes: '',
+            });
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                await onSubmit({
+                    ...formData,
+                    total_amount: parseFloat(formData.total_amount),
+                    line_items_count: parseInt(formData.line_items_count, 10),
+                    stage: 'new',
+                    received_date: new Date().toISOString(),
+                });
+                setFormData({
+                    po_number: '',
+                    customer_name: '',
+                    total_amount: '',
+                    priority: 'normal',
+                    line_items_count: '1',
+                    notes: '',
+                });
+            };
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                        <h2 className="modal-title">Add New Purchase Order</h2>
+                        <form onSubmit={handleSubmit}>
+                            <div className="form-group">
+                                <label className="form-label">PO Number *</label>
+                                <input
+                                    type="text"
+                                    name="po_number"
+                                    className="form-input"
+                                    value={formData.po_number}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="e.g., PO-2024-001"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Customer Name *</label>
+                                <input
+                                    type="text"
+                                    name="customer_name"
+                                    className="form-input"
+                                    value={formData.customer_name}
+                                    onChange={handleChange}
+                                    required
+                                    placeholder="Company name"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Total Amount *</label>
+                                <input
+                                    type="number"
+                                    name="total_amount"
+                                    className="form-input"
+                                    value={formData.total_amount}
+                                    onChange={handleChange}
+                                    required
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="0.00"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Priority *</label>
+                                <select
+                                    name="priority"
+                                    className="form-select"
+                                    value={formData.priority}
+                                    onChange={handleChange}
+                                >
+                                    <option value="low">Low</option>
+                                    <option value="normal">Normal</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Line Items Count *</label>
+                                <input
+                                    type="number"
+                                    name="line_items_count"
+                                    className="form-input"
+                                    value={formData.line_items_count}
+                                    onChange={handleChange}
+                                    required
+                                    min="1"
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Notes</label>
+                                <textarea
+                                    name="notes"
+                                    className="form-textarea"
+                                    value={formData.notes}
+                                    onChange={handleChange}
+                                    placeholder="Additional notes..."
+                                />
+                            </div>
+
+                            <div className="form-buttons">
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={onClose}
+                                    disabled={isLoading}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? 'Adding...' : 'Add PO'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // Main App Component
+        function PODashboard() {
+            const [pos, setPos] = useState([]);
+            const [filteredPos, setFilteredPos] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [showModal, setShowModal] = useState(false);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [filters, setFilters] = useState({
+                search: '',
+                priority: '',
+                startDate: '',
+                endDate: '',
+            });
+            const [draggedPo, setDraggedPo] = useState(null);
+            const [detailPo, setDetailPo] = useState(null);
+
+            // Load initial data + poll every 15s for updates
+            useEffect(() => {
+                loadPOs();
+                const interval = setInterval(loadPOs, 15000);
+                return () => clearInterval(interval);
+            }, []);
+
+            // Apply filters whenever pos or filters change
+            useEffect(() => {
+                applyFilters();
+            }, [pos, filters]);
+
+            const loadPOs = async () => {
+                try {
+                    const data = await dbSelect('purchase_orders', 'select=*&order=created_at.desc');
+                    document.title = `PO Pipeline (${data.length} POs)`;
+                    setPos(data);
+                } catch (error) {
+                    console.error('Error loading POs:', error);
+                    document.title = 'ERR: ' + error.message;
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const applyFilters = () => {
+                let filtered = pos;
+
+                // Search filter
+                if (filters.search) {
+                    const search = filters.search.toLowerCase();
+                    filtered = filtered.filter(po =>
+                        po.po_number.toLowerCase().includes(search) ||
+                        po.customer_name.toLowerCase().includes(search)
+                    );
+                }
+
+                // Priority filter
+                if (filters.priority) {
+                    filtered = filtered.filter(po => po.priority === filters.priority);
+                }
+
+                // Date range filter
+                if (filters.startDate) {
+                    const startDate = new Date(filters.startDate);
+                    filtered = filtered.filter(po =>
+                        new Date(po.received_date) >= startDate
+                    );
+                }
+
+                if (filters.endDate) {
+                    const endDate = new Date(filters.endDate);
+                    endDate.setHours(23, 59, 59, 999);
+                    filtered = filtered.filter(po =>
+                        new Date(po.received_date) <= endDate
+                    );
+                }
+
+                setFilteredPos(filtered);
+            };
+
+            const handleFilterChange = (e) => {
+                const { name, value } = e.target;
+                setFilters(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+
+            const resetFilters = () => {
+                setFilters({
+                    search: '',
+                    priority: '',
+                    startDate: '',
+                    endDate: '',
+                });
+            };
+
+            const handleAddPO = async (poData) => {
+                setIsSubmitting(true);
+                try {
+                    const data = await dbInsert('purchase_orders', poData);
+                    setPos(prev => [data[0], ...prev]);
+                    setShowModal(false);
+                } catch (error) {
+                    console.error('Error adding PO:', error);
+                    alert('Failed to add PO: ' + error.message);
+                } finally {
+                    setIsSubmitting(false);
+                }
+            };
+
+            const handleDragStart = (e, po) => {
+                setDraggedPo(po);
+                e.dataTransfer.effectAllowed = 'move';
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            };
+
+            const handleDragLeave = (e) => {
+                e.preventDefault();
+            };
+
+            const handleDrop = async (e, stageId) => {
+                e.preventDefault();
+
+                if (!draggedPo || draggedPo.stage === stageId) {
+                    setDraggedPo(null);
+                    return;
+                }
+
+                try {
+                    await dbUpdate('purchase_orders', { id: draggedPo.id }, { stage: stageId, updated_at: new Date().toISOString() });
+                    setPos(prev =>
+                        prev.map(po =>
+                            po.id === draggedPo.id
+                                ? { ...po, stage: stageId, updated_at: new Date().toISOString() }
+                                : po
+                        )
+                    );
+                } catch (error) {
+                    console.error('Error updating PO stage:', error);
+                } finally {
+                    setDraggedPo(null);
+                }
+            };
+
+            const handleCardClick = (po) => {
+                if (draggedPo) return; // don't open modal while dragging
+                setDetailPo(po);
+            };
+
+            const handleAmountSaved = (poId, newAmount) => {
+                setPos(prev => prev.map(po =>
+                    po.id === poId ? { ...po, total_amount: newAmount } : po
+                ));
+                // Also update the detail modal's PO
+                setDetailPo(prev => prev && prev.id === poId ? { ...prev, total_amount: newAmount } : prev);
+            };
+
+            // Calculate statistics
+            const stats = {
+                totalPOs: filteredPos.length,
+                totalValue: filteredPos.reduce((sum, po) => sum + (po.total_amount || 0), 0),
+                stageCounts: STAGES.reduce((acc, stage) => {
+                    acc[stage.id] = filteredPos.filter(po => po.stage === stage.id).length;
+                    return acc;
+                }, {}),
+            };
+
+            // Group POs by stage
+            const posByStage = STAGES.reduce((acc, stage) => {
+                acc[stage.id] = filteredPos.filter(po => po.stage === stage.id);
+                return acc;
+            }, {});
+
+            if (loading) {
+                return (
+                    <div className="loading">
+                        <div className="spinner"></div>
+                        Loading PO Pipeline...
+                    </div>
+                );
+            }
+
+            return (
+                <>
+                    <div className="header">
+                        <div className="header-title">613 Originals - PO Pipeline</div>
+                    </div>
+
+                    <div className="stats-bar">
+                        <div className="stat-item">
+                            <span className="stat-label">Total POs</span>
+                            <span className="stat-value">{stats.totalPOs}</span>
+                        </div>
+                        <div className="stat-item">
+                            <span className="stat-label">Total Value</span>
+                            <span className="stat-value currency">{formatCurrency(stats.totalValue)}</span>
+                        </div>
+                        {STAGES.map(stage => (
+                            <div key={stage.id} className="stat-item">
+                                <span className="stat-label">{stage.label}</span>
+                                <span className="stat-value">{stats.stageCounts[stage.id]}</span>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="filters-bar">
+                        <div className="filter-group">
+                            <label className="filter-label">Search</label>
+                            <input
+                                type="text"
+                                name="search"
+                                className="filter-input"
+                                placeholder="PO number or customer"
+                                value={filters.search}
+                                onChange={handleFilterChange}
+                            />
+                        </div>
+
+                        <div className="filter-group">
+                            <label className="filter-label">Priority</label>
+                            <select
+                                name="priority"
+                                className="filter-select"
+                                value={filters.priority}
+                                onChange={handleFilterChange}
+                            >
+                                <option value="">All Priorities</option>
+                                <option value="urgent">Urgent</option>
+                                <option value="normal">Normal</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </div>
+
+                        <div className="filter-group">
+                            <label className="filter-label">From</label>
+                            <input
+                                type="date"
+                                name="startDate"
+                                className="filter-input"
+                                value={filters.startDate}
+                                onChange={handleFilterChange}
+                            />
+                        </div>
+
+                        <div className="filter-group">
+                            <label className="filter-label">To</label>
+                            <input
+                                type="date"
+                                name="endDate"
+                                className="filter-input"
+                                value={filters.endDate}
+                                onChange={handleFilterChange}
+                            />
+                        </div>
+
+                        <button className="btn-reset" onClick={resetFilters}>
+                            Reset Filters
+                        </button>
+
+                        <button
+                            className="btn-add-po"
+                            onClick={() => setShowModal(true)}
+                        >
+                            + Add PO
+                        </button>
+                    </div>
+
+                    <div className="kanban-container">
+                        {STAGES.map(stage => (
+                            <Column
+                                key={stage.id}
+                                stage={stage}
+                                pos={posByStage[stage.id]}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                                onDragStart={handleDragStart}
+                                onCardClick={handleCardClick}
+                            />
+                        ))}
+                    </div>
+
+                    <AddPOModal
+                        isOpen={showModal}
+                        onClose={() => setShowModal(false)}
+                        onSubmit={handleAddPO}
+                        isLoading={isSubmitting}
+                    />
+
+                    <PODetailModal
+                        po={detailPo}
+                        isOpen={!!detailPo}
+                        onClose={() => setDetailPo(null)}
+                        onAmountSaved={handleAmountSaved}
+                    />
+                </>
+            );
+        }
+
+        // Render App
+        ReactDOM.createRoot(document.getElementById('root')).render(
+            <PODashboard />
+        );
+    </script>
+</body>
+</html>
