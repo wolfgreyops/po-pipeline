@@ -81,6 +81,11 @@ function isShipping(email: string): boolean {
   return email.toLowerCase().includes(SHIPPING_EMAIL);
 }
 
+function isBlanksTrackingEmail(subject: string, body: string): boolean {
+  const text = `${subject} ${body}`.toLowerCase();
+  return text.includes("blanks") && text.includes("tracking");
+}
+
 function isTrackingEmail(subject: string, body: string): boolean {
   const text = `${subject} ${body}`.toLowerCase();
   return text.includes("tracking") || text.includes("shipped") || text.includes("shipment");
@@ -192,25 +197,41 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Internal emails: only shipping@ can trigger stage changes, everything else skipped
+    // Internal emails: shipping@ can trigger stage changes, everything else skipped
     if (isInternal(senderEmail) && !payload.po_number) {
-      if (isShipping(senderEmail) && isTrackingEmail(subject, body)) {
+      if (isShipping(senderEmail)) {
         const { data: existing } = await supabase
           .from("purchase_orders")
           .select("id, stage")
           .eq("po_number", poNumber)
           .maybeSingle();
 
-        if (existing && existing.stage !== "shipped" && existing.stage !== "fulfilled") {
-          const { error } = await supabase
-            .from("purchase_orders")
-            .update({ stage: "shipped", updated_at: new Date().toISOString() })
-            .eq("id", existing.id);
-          if (error) throw error;
-          return new Response(JSON.stringify({ status: "updated", action: "moved_to_shipped", po_number: poNumber, id: existing.id }), {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
+        if (existing) {
+          // Blanks tracking → move to blanks_received (unless already past that stage)
+          if (isBlanksTrackingEmail(subject, body) && !["blanks_received", "in_production", "shipped", "fulfilled"].includes(existing.stage)) {
+            const { error } = await supabase
+              .from("purchase_orders")
+              .update({ stage: "blanks_received", updated_at: new Date().toISOString() })
+              .eq("id", existing.id);
+            if (error) throw error;
+            return new Response(JSON.stringify({ status: "updated", action: "moved_to_blanks_received", po_number: poNumber, id: existing.id }), {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+
+          // General shipping tracking → move to shipped
+          if (isTrackingEmail(subject, body) && !["shipped", "fulfilled"].includes(existing.stage)) {
+            const { error } = await supabase
+              .from("purchase_orders")
+              .update({ stage: "shipped", updated_at: new Date().toISOString() })
+              .eq("id", existing.id);
+            if (error) throw error;
+            return new Response(JSON.stringify({ status: "updated", action: "moved_to_shipped", po_number: poNumber, id: existing.id }), {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
         }
       }
       return new Response(JSON.stringify({ status: "skipped", reason: "Internal email", sender: senderEmail }), {
