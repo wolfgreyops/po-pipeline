@@ -27,7 +27,20 @@ function stripSecurityBanner(text: string): string {
   return cleaned.trim();
 }
 
+// Map known domains to company names
+const DOMAIN_TO_COMPANY: Record<string, string> = {
+  "bamko.net": "BAMKO",
+};
+
 function extractCompanyFromEmail(email: string, fromName?: string): string {
+  // Check known domain mappings first
+  const emailLower = email.toLowerCase();
+  for (const [domain, company] of Object.entries(DOMAIN_TO_COMPANY)) {
+    if (emailLower.endsWith(`@${domain}`) || emailLower.includes(`@${domain}`)) {
+      return company;
+    }
+  }
+
   // If we have a real from_name that isn't just an email address, use it
   if (fromName && !fromName.includes("@") && fromName.trim().length > 0) {
     return fromName.trim();
